@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -28,10 +29,20 @@ public partial class ProfilesView : UserControl
             Cards.Children.Add(card);
         }
 
-        var empty = state.ProfileList.Count == 0;
         var connected = state.SelectedServer is not null;
-        EmptyState.IsVisible = empty && !connected;
-        LoginCard.IsVisible = empty && connected;
+        LoginCard.IsVisible = connected && state.HideProfiles;
+        EmptyState.IsVisible = state.ProfileList.Count == 0 && !LoginCard.IsVisible;
+        if (EmptyState.IsVisible)
+        {
+            var locale = App.Services.GetRequiredService<LocaleHelper>();
+
+            // The view is built before it joins the window, so theme resources come from the application
+            EmptyIcon.Data = (Geometry)Application.Current!.FindResource(connected ? "IconPersonSearch" : "IconLinkOff")!;
+            EmptyTitle.Text = locale.Get(connected ? "profiles_empty_title" : "profiles_connect_warning");
+            EmptySubtitle.Text = connected ? locale.Get("profiles_empty_subtitle") : null;
+            EmptySubtitle.IsVisible = connected;
+        }
+
         if (!LoginCard.IsVisible)
         {
             return;
