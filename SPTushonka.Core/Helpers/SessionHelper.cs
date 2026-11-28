@@ -280,6 +280,7 @@ public class SessionHelper(ILogger<SessionHelper> logger, HttpHelper httpHelper,
                 cts.CancelAfter(_requestTimeout);
                 var profiles = await httpHelper.GameServerGet<SPTProfilesResponse>(Urls.Profiles, cts.Token);
                 stateHelper.ProfileList = profiles?.Response!;
+                stateHelper.HideProfiles = profiles?.HideProfiles ?? false;
             }
 
             step = ConnectStep.Types;

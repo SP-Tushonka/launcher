@@ -15,6 +15,11 @@ public class StateHelper(ILogger<StateHelper> logger)
     public MiniProfile? SelectedProfile;
     public Server? SelectedServer;
 
+    /// <summary>
+    ///     The connected server hides its profiles, so players log in by username
+    /// </summary>
+    public bool HideProfiles;
+
     public bool AllowNavigation { get; set; } = true;
     public bool AllowServerPage { get; set; }
     public bool ModPagesPanelOpen { get; set; }
@@ -31,6 +36,7 @@ public class StateHelper(ILogger<StateHelper> logger)
         ModPages = [];
         SelectedProfile = null;
         SelectedServer = null;
+        HideProfiles = false;
         ModPagesPanelOpen = false;
     }
 
