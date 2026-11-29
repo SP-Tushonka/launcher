@@ -136,19 +136,36 @@ public class FilePatcher(ILogger<FilePatcher> logger)
 
     private PatchResultInfo ApplyPatch(string patchFilePath, string sourceFilePath, string targetFilePath)
     {
-        // TODO: We should do checksum validation at some point
+        // A game file from another client version cannot be patched, and trying would leave it truncated
+        var expectedSize = HDiffPatch.GetHDiffOldSize(patchFilePath);
+        var actualSize = new FileInfo(sourceFilePath).Length;
+        if (actualSize != expectedSize)
+        {
+            logger.LogError(
+                "{file} is {actual} bytes but the patch expects {expected}",
+                targetFilePath,
+                actualSize,
+                expectedSize
+            );
+            return new PatchResultInfo(PatchResultEnum.InputLengthMismatch, 1, 1);
+        }
+
+        // Patch into a temporary file so a failed patch leaves the game file as it was
+        var tempFile = $"{targetFilePath}.spt-tmp";
         try
         {
             var patcher = new HDiffPatch();
             HDiffPatch.LogVerbosity = Verbosity.Quiet;
 
             patcher.Initialize(patchFilePath);
-            patcher.Patch(sourceFilePath, targetFilePath, false);
+            patcher.Patch(sourceFilePath, tempFile, false);
+            File.Move(tempFile, targetFilePath, true);
         }
         catch (Exception ex)
         {
             logger.LogError("exception thrown: {ex}", ex);
-            return new PatchResultInfo(PatchResultEnum.InputLengthMismatch, 1, 1);
+            File.Delete(tempFile);
+            return new PatchResultInfo(PatchResultEnum.OutputChecksumMismatch, 1, 1);
         }
 
         return new PatchResultInfo(PatchResultEnum.Success, 1, 1);

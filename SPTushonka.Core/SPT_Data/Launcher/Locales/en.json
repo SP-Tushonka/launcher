@@ -239,5 +239,6 @@
   "game_helper_error_8": "Unknown error occured, please report to SPT",
   "profile_page_task_4": "Acquiring Bundles",
   "profile_page_task_4_fail": "Failed to acquire bundles",
-  "game_helper_error_9": "Bundle acquisition failed"
+  "game_helper_error_9": "Bundle acquisition failed",
+  "game_helper_error_10": "Game version {0} is installed but this SPT build needs {1}"
 }
