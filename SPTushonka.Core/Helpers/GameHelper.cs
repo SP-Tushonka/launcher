@@ -66,11 +66,12 @@ public class GameHelper
 
     public async Task<bool> PatchGame()
     {
+        PatchResultInfo? lastResult = null;
         try
         {
-            await foreach (var _ in PatchFiles())
+            await foreach (var result in PatchFiles())
             {
-                // Do nothing with this
+                lastResult = result;
             }
         }
         catch (Exception e)
@@ -80,7 +81,60 @@ public class GameHelper
             return false;
         }
 
+        // The client cannot start on game files that were left unpatched
+        if (lastResult != null && !lastResult.Ok)
+        {
+            _logger.LogError("patching failed: {status}", lastResult.Status);
+            ErrorMessage = _localeHelper.Get("game_helper_error_4");
+
+            if (lastResult.Status == PatchResultEnum.InputLengthMismatch)
+            {
+                var expected = await GetCompatibleGameVersion();
+                var installed = GetInstalledGameVersion(Path.Join(_configHelper.GetGamePath(), "EscapeFromTarkov.exe"), expected);
+                _logger.LogError("Game version {installed} is installed but this SPT build needs {expected}", installed, expected);
+                ErrorMessage = string.Format(_localeHelper.Get("game_helper_error_10"), installed, expected);
+            }
+
+            return false;
+        }
+
         return true;
+    }
+
+    private static string GetInstalledGameVersion(string clientExecutable, string expected)
+    {
+        if (!File.Exists(clientExecutable))
+        {
+            return "unknown";
+        }
+
+        // Servers name a build either as 1.3.5.1.48982 or as 0.16.9.40743. The installed one is shown the same way so the two compare
+        var info = FileVersionInfo.GetVersionInfo(clientExecutable);
+        var parts = info.ProductVersion?.Split('-');
+        if (parts != null && parts.Length >= 2 && expected.Count(c => c == '.') != 3)
+        {
+            return $"{parts[0]}.{parts[1]}";
+        }
+
+        return string.IsNullOrEmpty(info.FileVersion) ? "unknown" : info.FileVersion;
+    }
+
+    private async Task<string> GetCompatibleGameVersion()
+    {
+        try
+        {
+            var call = await _httpHelper.GameServerGet<SPTVersionResponse>(Urls.EftVersion, CancellationToken.None);
+            if (!string.IsNullOrEmpty(call?.Response))
+            {
+                return call.Response;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Could not get the game version from the server: {ex}", ex);
+        }
+
+        return "unknown";
     }
 
     /// <summary>

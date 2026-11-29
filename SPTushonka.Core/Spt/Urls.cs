@@ -8,6 +8,7 @@ public class Urls
     public const string Register = "/launcher/v2/register";
     public const string Remove = "/launcher/v2/remove";
     public const string Version = "/launcher/v2/version";
+    public const string EftVersion = "/launcher/v2/eft-version";
     public const string ModPages = "/launcher/v2/mod-pages";
     public const string Profiles = "/launcher/v2/profiles";
     public const string Profile = "/launcher/v2/profile";
