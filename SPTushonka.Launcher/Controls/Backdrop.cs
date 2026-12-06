@@ -21,6 +21,10 @@ public static class Backdrop
     private const float GlassBlur = 20;
     private const float DialogBackdropBlur = 10;
 
+    // The glass blur is wide enough that a quarter resolution render looks the same
+    private const int GlassDownscale = 4;
+
+    private static readonly SKColor PlainPage = new(39, 39, 47);
     private static readonly SKColor PageOverlay = new(0, 0, 0, 153);
     private static readonly SKColor DialogScrim = new(33, 33, 33, 127);
 
@@ -61,14 +65,27 @@ public static class Backdrop
             return;
         }
 
-        using var cover = useArtwork ? Cover(_source ??= LoadArtwork(), width, height) : Plain(width, height);
-
         var oldPage = Page;
         var oldGlass = PageGlass;
 
-        // Stacked Gaussian blurs combine as the root of the summed variances
-        Page = Blur(cover, PageBlur * (float)scaling, PageOverlay);
-        PageGlass = Blur(cover, Combine(PageBlur, GlassBlur) * (float)scaling, PageOverlay);
+        if (useArtwork)
+        {
+            var source = _source ??= LoadArtwork();
+            using (var cover = Cover(source, width, height))
+            {
+                Page = Blur(cover, PageBlur * (float)scaling, PageOverlay);
+            }
+
+            // Stacked Gaussian blurs combine as the root of the summed variances
+            PageGlass = BlurSmall(source, width, height, Combine(PageBlur, GlassBlur) * (float)scaling, PageOverlay);
+        }
+        else
+        {
+            // A blurred plain colour is the same colour, and a few pixels stretch to fill any window
+            Page = Plain();
+            PageGlass = Plain();
+        }
+
         Changed?.Invoke();
 
         oldPage?.Dispose();
@@ -87,18 +104,25 @@ public static class Backdrop
 
         using var page = ToSkia(renderedPage);
         DialogPage = Blur(page, DialogBackdropBlur * (float)scaling, DialogScrim);
-        DialogGlass = Blur(page, Combine(DialogBackdropBlur, GlassBlur) * (float)scaling, DialogScrim);
+        DialogGlass = BlurSmall(page, page.Width, page.Height, Combine(DialogBackdropBlur, GlassBlur) * (float)scaling, DialogScrim);
         Changed?.Invoke();
 
         oldPage?.Dispose();
         oldGlass?.Dispose();
     }
 
-    private static SKBitmap Plain(int width, int height)
+    private static Bitmap Plain()
     {
-        var bitmap = new SKBitmap(width, height);
-        bitmap.Erase(new SKColor(39, 39, 47));
-        return bitmap;
+        using var bitmap = new SKBitmap(8, 8);
+        bitmap.Erase(PlainPage);
+        return Blur(bitmap, 0, PageOverlay);
+    }
+
+    // Blurs at a fraction of the window size, and glass panels scale their slice to match
+    private static Bitmap BlurSmall(SKBitmap source, int width, int height, float sigma, SKColor overlay)
+    {
+        using var small = Cover(source, Math.Max(1, width / GlassDownscale), Math.Max(1, height / GlassDownscale));
+        return Blur(small, sigma / GlassDownscale, overlay);
     }
 
     private static float Combine(float a, float b)
@@ -134,7 +158,11 @@ public static class Backdrop
         var canvas = surface.Canvas;
         using (var paint = new SKPaint())
         {
-            paint.ImageFilter = SKImageFilter.CreateBlur(sigma, sigma, SKShaderTileMode.Mirror);
+            if (sigma > 0)
+            {
+                paint.ImageFilter = SKImageFilter.CreateBlur(sigma, sigma, SKShaderTileMode.Mirror);
+            }
+
             using var image = SKImage.FromBitmap(input);
             canvas.DrawImage(image, 0, 0, paint);
         }

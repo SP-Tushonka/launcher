@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private readonly ConfigHelper _config = App.Services.GetRequiredService<ConfigHelper>();
     private readonly WindowTitle _title = App.Services.GetRequiredService<WindowTitle>();
     private readonly TrayHelper _tray = App.Services.GetRequiredService<TrayHelper>();
+    private readonly DispatcherTimer _backdropDelay = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private bool _exitRequested;
 
     public MainWindow()
@@ -42,6 +43,11 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         Topmost = _config.GetConfig().AlwaysTop;
+        _backdropDelay.Tick += (_, _) =>
+        {
+            _backdropDelay.Stop();
+            RebuildBackdrop();
+        };
         // Tray callbacks arrive on the tray thread
         _tray.Configure(
             TrayIconPath,
@@ -654,9 +660,20 @@ public partial class MainWindow : Window
         base.OnPropertyChanged(change);
 
         // ClientSize is first set by the base constructor before the named controls exist
-        if (change.Property == ClientSizeProperty && PageBackground is not null)
+        if (change.Property != ClientSizeProperty || PageBackground is null)
+        {
+            return;
+        }
+
+        // Rebuilding on every step of a drag stalls the resize, so the old backdrop stretches until the size settles
+        if (Backdrop.Page is null)
         {
             RebuildBackdrop();
+        }
+        else
+        {
+            _backdropDelay.Stop();
+            _backdropDelay.Start();
         }
     }
 
