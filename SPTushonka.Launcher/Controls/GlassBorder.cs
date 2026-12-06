@@ -144,8 +144,16 @@ public class GlassBorder : Decorator
             return;
         }
 
-        var scaling = topLevel.RenderScaling;
-        var slice = new Rect(origin.X * scaling, origin.Y * scaling, bounds.Width * scaling, bounds.Height * scaling);
+        var window = topLevel.ClientSize;
+        if (window.Width <= 0 || window.Height <= 0)
+        {
+            return;
+        }
+
+        // The glass covers the whole window at any resolution, and lags behind it while a resize settles
+        var scaleX = glass.PixelSize.Width / window.Width;
+        var scaleY = glass.PixelSize.Height / window.Height;
+        var slice = new Rect(origin.X * scaleX, origin.Y * scaleY, bounds.Width * scaleX, bounds.Height * scaleY);
         context.DrawImage(glass, slice, bounds);
     }
 
