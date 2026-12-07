@@ -91,8 +91,18 @@ public class GameHelper
             {
                 var expected = await GetCompatibleGameVersion();
                 var installed = GetInstalledGameVersion(Path.Join(_configHelper.GetGamePath(), "EscapeFromTarkov.exe"), expected);
-                _logger.LogError("Game version {installed} is installed but this SPT build needs {expected}", installed, expected);
-                ErrorMessage = string.Format(_localeHelper.Get("game_helper_error_10"), installed, expected);
+                if (installed == expected && installed != "unknown" && lastResult.File != null)
+                {
+                    // The game version is right, so the one file that does not fit was replaced or left over from another version
+                    var file = Path.GetRelativePath(_configHelper.GetGamePath(), lastResult.File);
+                    _logger.LogError("{file} does not belong to game version {installed}", file, installed);
+                    ErrorMessage = string.Format(_localeHelper.Get("game_helper_error_11"), file, installed);
+                }
+                else
+                {
+                    _logger.LogError("Game version {installed} is installed but this SPT build needs {expected}", installed, expected);
+                    ErrorMessage = string.Format(_localeHelper.Get("game_helper_error_10"), installed, expected);
+                }
             }
 
             return false;
@@ -256,17 +266,21 @@ public class GameHelper
 
     private async IAsyncEnumerable<PatchResultInfo> TryPatchFiles(bool ignoreInputHashMismatch)
     {
-        _filePatcher.Restore(_configHelper.GetGamePath());
+        var gamePath = _configHelper.GetGamePath();
+        var patched = Patches
+            .SelectMany(patch => _filePatcher.Targets(gamePath, patch))
+            .ToHashSet(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        _filePatcher.Restore(gamePath, patched);
 
         var processed = 0;
         var countpatches = Patches.Count;
 
         foreach (var patch in Patches)
         {
-            var result = await _filePatcher.Run(_configHelper.GetGamePath(), patch, ignoreInputHashMismatch);
+            var result = await _filePatcher.Run(gamePath, patch, ignoreInputHashMismatch);
             if (!result.Ok)
             {
-                yield return new PatchResultInfo(result.Status, processed, countpatches);
+                yield return new PatchResultInfo(result.Status, processed, countpatches) { File = result.File };
                 yield break;
             }
 

@@ -15,8 +15,17 @@ public class FilePatcher(ILogger<FilePatcher> logger)
 {
     private PatchResultInfo Patch(string targetfile, string patchfile, bool ignoreInputHashMismatch = false)
     {
-        // Backup the original file if a backup doesn't exist yet
         var backupFile = $"{targetfile}.spt-bak";
+
+        // A game update copied over the install leaves the previous build's backup next to the new original
+        var expectedSize = HDiffPatch.GetHDiffOldSize(patchfile);
+        if (File.Exists(backupFile) && new FileInfo(backupFile).Length != expectedSize && new FileInfo(targetfile).Length == expectedSize)
+        {
+            logger.LogWarning("{backup} is from another game version, replacing it with the current {file}", backupFile, targetfile);
+            File.Copy(targetfile, backupFile, true);
+        }
+
+        // Backup the original file if a backup doesn't exist yet
         if (!File.Exists(backupFile))
         {
             File.Copy(targetfile, backupFile);
@@ -31,28 +40,43 @@ public class FilePatcher(ILogger<FilePatcher> logger)
         return result;
     }
 
+    /// <summary>
+    ///     Get the game files a patch folder changes
+    /// </summary>
+    /// <param name="targetpath">Game folder</param>
+    /// <param name="patchpath">Patch folder holding the deltas</param>
+    /// <returns>Full paths of the game files the deltas patch</returns>
+    public IEnumerable<string> Targets(string targetpath, string patchpath)
+    {
+        return DeltaFiles(patchpath).Select(file => TargetOf(targetpath, patchpath, file));
+    }
+
+    // get all patch files within patchpath and it's sub directories.
+    private static FileInfo[] DeltaFiles(string patchpath)
+    {
+        return new DirectoryInfo(patchpath).GetFiles("*.delta", SearchOption.AllDirectories);
+    }
+
+    private static string TargetOf(string targetpath, string patchpath, FileInfo delta)
+    {
+        // get the relative portion of the patch file that will be appended to target path in order to create an official target file.
+        var relativefile = delta.FullName.Substring(patchpath.Length).TrimStart('\\', '/');
+
+        // create a target file from the relative patch file while utilizing target path as the root directory.
+        return Path.GetFullPath(Path.Join(targetpath, relativefile.Replace(".delta", "")));
+    }
+
     private PatchResultInfo PatchAll(string targetpath, string patchpath, bool ignoreInputHashMismatch = false)
     {
-        var di = new DirectoryInfo(patchpath);
-
-        // get all patch files within patchpath and it's sub directories.
-        var patchfiles = di.GetFiles("*.delta", SearchOption.AllDirectories);
+        var patchfiles = DeltaFiles(patchpath);
 
         var countfiles = patchfiles.Length;
 
         var processed = 0;
 
-        foreach (FileInfo file in patchfiles)
+        foreach (var file in patchfiles)
         {
-            FileInfo target;
-
-            // get the relative portion of the patch file that will be appended to target path in order to create an official target file.
-            var relativefile = file.FullName.Substring(patchpath.Length).TrimStart('\\', '/');
-
-            // create a target file from the relative patch file while utilizing target path as the root directory.
-            target = new FileInfo(Path.Join(targetpath, relativefile.Replace(".delta", "")));
-
-            var result = Patch(target.FullName, file.FullName, ignoreInputHashMismatch);
+            var result = Patch(TargetOf(targetpath, patchpath, file), file.FullName, ignoreInputHashMismatch);
 
             if (!result.Ok)
             {
@@ -71,12 +95,17 @@ public class FilePatcher(ILogger<FilePatcher> logger)
         return PatchAll(targetPath, patchPath, ignoreInputHashMismatch);
     }
 
-    public void Restore(string filepath)
+    /// <summary>
+    ///     Put every backed up game file back
+    /// </summary>
+    /// <param name="filepath">Game folder</param>
+    /// <param name="skip">Full paths of game files to leave alone, because patching rebuilds them from their backup anyway</param>
+    public void Restore(string filepath, IReadOnlySet<string>? skip = null)
     {
-        RestoreRecurse(new DirectoryInfo(filepath));
+        RestoreRecurse(new DirectoryInfo(filepath), skip ?? new HashSet<string>());
     }
 
-    private void RestoreRecurse(DirectoryInfo basedir)
+    private void RestoreRecurse(DirectoryInfo basedir, IReadOnlySet<string> skip)
     {
         IEnumerable<DirectoryInfo> subdirectories;
         if (OperatingSystem.IsLinux())
@@ -104,7 +133,7 @@ public class FilePatcher(ILogger<FilePatcher> logger)
         // scan subdirectories
         foreach (var dir in subdirectories)
         {
-            RestoreRecurse(dir);
+            RestoreRecurse(dir, skip);
         }
 
         // scan files
@@ -115,6 +144,12 @@ public class FilePatcher(ILogger<FilePatcher> logger)
             if (file.Extension == ".spt-bak")
             {
                 var target = Path.ChangeExtension(file.FullName, null);
+
+                // A backup from before a game update would overwrite the new game file and break patching for good
+                if (skip.Contains(target))
+                {
+                    continue;
+                }
 
                 // remove patched file
                 try
@@ -147,7 +182,7 @@ public class FilePatcher(ILogger<FilePatcher> logger)
                 actualSize,
                 expectedSize
             );
-            return new PatchResultInfo(PatchResultEnum.InputLengthMismatch, 1, 1);
+            return new PatchResultInfo(PatchResultEnum.InputLengthMismatch, 1, 1) { File = targetFilePath };
         }
 
         // Patch into a temporary file so a failed patch leaves the game file as it was
