@@ -68,7 +68,7 @@ public partial class CreateProfileDialog : UserControl
 
     private void OnConfirm(object? sender, RoutedEventArgs e)
     {
-        _result.TrySetResult((SelectedEdition!, Username.Text!));
+        _result.TrySetResult((SelectedEdition!, Username.Text!.Trim()));
     }
 
     private void OnCancel(object? sender, RoutedEventArgs e)

@@ -524,6 +524,14 @@ public partial class MainWindow : Window
             "profile_add_task_fail",
             "profile_add_task_default"
         );
+
+        // A server that hides its profiles has no list to pick the new one from
+        if (result == ProfileRequestResult.Success && _state.HideProfiles)
+        {
+            await LoginWithUsernameAsync(request.Username);
+            return;
+        }
+
         ShowProfiles();
     }
 
