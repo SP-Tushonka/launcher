@@ -60,18 +60,29 @@
 
     <DockPanel>
         <Panel DockPanel.Dock="Top" Height="41" Margin="16,12,16,0">
-            <Button x:Name="LogoutButton" Classes="glass" HorizontalAlignment="Left" Padding="12,6,16,6" Click="OnLogout">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <c:MaterialIcon
-                        Data="{StaticResource IconArrowBack}"
-                        Foreground="#F64E62"
-                        Width="20"
-                        Height="20"
-                        VerticalAlignment="Center"
-                    />
-                    <TextBlock Classes="button" Text="{l:Locale profile_logout, Upper=True}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
+                <Button x:Name="LogoutButton" Classes="glass" Padding="12,6,16,6" Click="OnLogout">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <c:MaterialIcon
+                            Data="{StaticResource IconArrowBack}"
+                            Foreground="#F64E62"
+                            Width="20"
+                            Height="20"
+                            VerticalAlignment="Center"
+                        />
+                        <TextBlock Classes="button" Text="{l:Locale profile_logout, Upper=True}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="DeleteButton"
+                    Classes="glass delete"
+                    Padding="10,6"
+                    ToolTip.Tip="{l:Locale profile_card_delete}"
+                    Click="OnDelete"
+                >
+                    <c:MaterialIcon Data="{StaticResource IconDelete}" Width="20" Height="20" />
+                </Button>
+            </StackPanel>
 
             <StackPanel
                 Orientation="Horizontal"

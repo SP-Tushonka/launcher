@@ -379,6 +379,16 @@ public class ConfigHelper
         }
     }
 
+    public void RemoveLastUsername(string serverId)
+    {
+        lock (_lock)
+        {
+            _logger.LogDebug("RemoveLastUsername: server {ServerId}", serverId);
+            _settings!.LastUsernames.Remove(serverId);
+            SaveConfig();
+        }
+    }
+
     public void ClearPreferredProfile()
     {
         lock (_lock)

@@ -50,6 +50,7 @@ public partial class ProfileView : UserControl
     }
 
     public event Action? LogoutRequested;
+    public event Action<MiniProfile>? RemoveRequested;
 
     private MainWindow? Window => TopLevel.GetTopLevel(this) as MainWindow;
 
@@ -58,6 +59,9 @@ public partial class ProfileView : UserControl
     private void ShowProfile()
     {
         WipeBox.IsVisible = !_profile.Wipe;
+
+        // Other servers delete from the profile list
+        DeleteButton.IsVisible = _state.HideProfiles;
         NameIcon.Foreground = Brush.Parse(ModPageVisual.GetColor(_profile.Username));
         Nickname.Text = _profile.Nickname == "unknown" ? _locale.Get("profile_no_character") : _profile.Nickname;
         Card.Show(_profile, onProfilePage: true);
@@ -157,6 +161,7 @@ public partial class ProfileView : UserControl
     private void SetBusy(bool busy)
     {
         LogoutButton.IsEnabled = !busy;
+        DeleteButton.IsEnabled = !busy;
         StartButton.IsEnabled = !busy;
         WipeToggle.IsEnabled = !busy;
         _state.SetAllowNavigation(!busy);
@@ -289,5 +294,10 @@ public partial class ProfileView : UserControl
     private void OnLogout(object? sender, RoutedEventArgs e)
     {
         LogoutRequested?.Invoke();
+    }
+
+    private void OnDelete(object? sender, RoutedEventArgs e)
+    {
+        RemoveRequested?.Invoke(_profile);
     }
 }

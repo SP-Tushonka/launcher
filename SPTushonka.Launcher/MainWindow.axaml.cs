@@ -220,6 +220,7 @@ public partial class MainWindow : Window
             _state.SetSelectedProfile(null);
             ShowServerPage();
         };
+        profile.RemoveRequested += selected => _ = RemoveProfileAsync(selected);
         Show(profile, LauncherPage.Profile);
     }
 
@@ -550,7 +551,33 @@ public partial class MainWindow : Window
             "profile_remove_task_fail",
             "profile_remove_task_default"
         );
-        ShowProfiles();
+
+        if (result == ProfileRequestResult.Success)
+        {
+            ForgetProfile(profile);
+        }
+
+        ShowServerPage();
+    }
+
+    // Left in place, the saved login would fail on the next visit
+    private void ForgetProfile(MiniProfile profile)
+    {
+        if (_state.SelectedProfile?.ProfileId == profile.ProfileId)
+        {
+            _state.SetSelectedProfile(null);
+        }
+
+        var server = _state.SelectedServer;
+        if (server is not null && _config.GetLastUsername(server.ServerId) == profile.Username)
+        {
+            _config.RemoveLastUsername(server.ServerId);
+        }
+
+        if (_config.GetConfig().PreferredProfile?.ProfileId == profile.ProfileId)
+        {
+            _config.ClearPreferredProfile();
+        }
     }
 
     private RemoveDialog ServerRemoval(Server server)
