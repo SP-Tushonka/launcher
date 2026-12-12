@@ -410,7 +410,18 @@ public partial class MainWindow : Window
             _state.SetSelectedServer(server);
             _state.SetAllowServerPage(true);
             ToastHost.Show(_locale.Get("server_login_task_success"), ToastSeverity.Success);
-            ShowProfiles();
+
+            var username = _state.HideProfiles ? _config.GetLastUsername(server.ServerId) : "";
+            if (username != "")
+            {
+                dialog.Step = _locale.Get("profile_login_task_1");
+                if (!await SignInAsync(username, cancel.Token) && !cancel.IsCancellationRequested)
+                {
+                    ToastHost.Show(_locale.Get("profile_login_task_fail"), ToastSeverity.Error);
+                }
+            }
+
+            ShowServerPage();
         }
         catch (OperationCanceledException)
         {
@@ -458,13 +469,25 @@ public partial class MainWindow : Window
         var progress = new ProgressDialog { Step = _locale.Get("profile_login_task_1") };
         ShowDialog(progress);
         await Task.Delay(DialogFlashGuard);
-        var profile = await _session.LoginWithDetailsAsync(username);
+        var signedIn = await SignInAsync(username);
         CloseDialog();
 
-        if (profile is null)
+        if (!signedIn)
         {
             ToastHost.Show(_locale.Get("profile_login_task_fail"), ToastSeverity.Error);
             return;
+        }
+
+        ShowServerPage();
+    }
+
+    // Logs in by username and remembers it for the next visit to this server
+    private async Task<bool> SignInAsync(string username, CancellationToken token = default)
+    {
+        var profile = await _session.LoginWithDetailsAsync(username, token);
+        if (profile is null)
+        {
+            return false;
         }
 
         var server = _state.SelectedServer;
@@ -480,7 +503,7 @@ public partial class MainWindow : Window
         }
 
         ToastHost.Show($"{_locale.Get("profile_login_task_success")} {profile.Username}!", ToastSeverity.Success);
-        ShowServerPage();
+        return true;
     }
 
     private async Task CreateProfileAsync()
