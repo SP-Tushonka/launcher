@@ -2,11 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using SPTarkov.Core.Configuration;
 using SPTarkov.Core.Helpers;
-using SPTarkov.Launcher.Helpers;
 
 namespace SPTarkov.Launcher.Views.Dialogs;
 
@@ -57,14 +55,9 @@ public partial class ServerFormDialog : UserControl
         }
     }
 
-    // The header tint follows the colour the server card will get
     private void Update()
     {
         ConfirmButton.IsEnabled = CanSubmit;
-        var color = Color.Parse(ModPageVisual.GetColor($"{NameField.Text}|{AddressField.Text}"));
-        HeaderGlyph.Foreground = new SolidColorBrush(color);
-        HeaderIcon.Background = new SolidColorBrush(color, 0.12);
-        HeaderIcon.BorderBrush = new SolidColorBrush(color, 0.4);
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

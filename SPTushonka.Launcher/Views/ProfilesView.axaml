@@ -59,9 +59,8 @@
             <!-- Username login for servers that hide their profiles -->
             <c:GlassBorder x:Name="LoginCard" Classes="card" Width="380" Padding="24" Margin="0,32,0,0" HorizontalAlignment="Center">
                 <StackPanel Spacing="16">
-                    <Border x:Name="Avatar" Classes="dialogIcon" Width="72" Height="72" CornerRadius="36" HorizontalAlignment="Center">
+                    <Border Classes="dialogIcon" Width="72" Height="72" CornerRadius="36" HorizontalAlignment="Center">
                         <c:MaterialIcon
-                            x:Name="AvatarGlyph"
                             Data="{StaticResource IconPerson}"
                             Width="40"
                             Height="40"
