@@ -474,7 +474,20 @@ public class ConfigHelper
             return false;
         }
 
-        return File.Exists(Path.Combine(path, "system.reg"));
+        // umu-run turns an empty folder into a prefix and writes tracked_files before Wine writes system.reg
+        if (File.Exists(Path.Combine(path, "system.reg")) || File.Exists(Path.Combine(path, "tracked_files")))
+        {
+            return true;
+        }
+
+        try
+        {
+            return Directory.GetFileSystemEntries(path).Length == 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     public bool IsUmuPathValid(string path)
