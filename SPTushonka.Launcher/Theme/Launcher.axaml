@@ -304,6 +304,11 @@
         <Setter Property="Height" Value="42" />
         <Setter Property="CornerRadius" Value="21" />
         <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="Background" Value="#1F776BE7" />
+        <Setter Property="BorderBrush" Value="#66776BE7" />
+    </Style>
+    <Style Selector="Border.dialogIcon > c|MaterialIcon">
+        <Setter Property="Foreground" Value="#776BE7" />
     </Style>
     <Style Selector="Grid.details">
         <Setter Property="ColumnSpacing" Value="32" />

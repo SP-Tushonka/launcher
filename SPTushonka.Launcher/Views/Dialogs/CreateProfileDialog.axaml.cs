@@ -2,10 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using SPTarkov.Core.Helpers;
-using SPTarkov.Launcher.Helpers;
 
 namespace SPTarkov.Launcher.Views.Dialogs;
 
@@ -43,7 +41,6 @@ public partial class CreateProfileDialog : UserControl
         }
     }
 
-    // The header tint matches the profile card, which hashes the username
     private void Update()
     {
         ConfirmButton.IsEnabled = CanSubmit;
@@ -51,11 +48,6 @@ public partial class CreateProfileDialog : UserControl
         var description = SelectedEdition is { } edition ? _editions.GetValueOrDefault(edition, "") : "";
         EditionDescription.Text = description;
         EditionCard.IsVisible = description != "";
-
-        var color = Color.Parse(ModPageVisual.GetColor(Username.Text ?? ""));
-        HeaderGlyph.Foreground = new SolidColorBrush(color);
-        HeaderIcon.Background = new SolidColorBrush(color, 0.12);
-        HeaderIcon.BorderBrush = new SolidColorBrush(color, 0.4);
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

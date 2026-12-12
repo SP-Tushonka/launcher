@@ -8,7 +8,6 @@ using SPTarkov.Core.Configuration;
 using SPTarkov.Core.Helpers;
 using SPTarkov.Core.SPT;
 using SPTarkov.Launcher.Controls;
-using SPTarkov.Launcher.Helpers;
 
 namespace SPTarkov.Launcher.Views;
 
@@ -67,14 +66,9 @@ public partial class ProfilesView : UserControl
         Loaded += (_, _) => Username.FocusInput();
     }
 
-    // The avatar takes the colour the profile card will give this username
     private void UpdateLogin()
     {
         LoginButton.IsEnabled = !string.IsNullOrWhiteSpace(Username.Text);
-        var color = Color.Parse(ModPageVisual.GetColor(Username.Text ?? ""));
-        AvatarGlyph.Foreground = new SolidColorBrush(color);
-        Avatar.Background = new SolidColorBrush(color, 0.12);
-        Avatar.BorderBrush = new SolidColorBrush(color, 0.4);
     }
 
     public event Action<MiniProfile>? ProfileSelected;

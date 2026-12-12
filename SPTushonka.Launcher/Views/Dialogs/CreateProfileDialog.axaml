@@ -9,9 +9,8 @@
         <!-- The fields scroll when the window is too short for the whole dialog -->
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
             <StackPanel Orientation="Horizontal" Spacing="12">
-                <Border x:Name="HeaderIcon" Classes="dialogIcon">
+                <Border Classes="dialogIcon">
                     <c:MaterialIcon
-                        x:Name="HeaderGlyph"
                         Data="{StaticResource IconPerson}"
                         Width="24"
                         Height="24"

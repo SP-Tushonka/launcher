@@ -7,9 +7,8 @@
     <c:GlassBorder Classes="dialog" Padding="20">
         <StackPanel Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="12">
-                <Border x:Name="HeaderIcon" Classes="dialogIcon">
+                <Border Classes="dialogIcon">
                     <c:MaterialIcon
-                        x:Name="HeaderGlyph"
                         Data="{StaticResource IconDns}"
                         Width="24"
                         Height="24"
