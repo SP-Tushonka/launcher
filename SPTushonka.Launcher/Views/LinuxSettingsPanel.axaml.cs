@@ -108,12 +108,17 @@ public partial class LinuxSettingsPanel : UserControl
         ((MaterialIcon)button.Content!).Foreground = unsaved ? SaveReady : SaveIdle;
     }
 
-    private async Task LoadProtonVersionsAsync(string? select = null)
+    private async Task LoadProtonVersionsAsync()
     {
         var versions = await _linux.GetProtonVersions();
         _loading = true;
         Proton.ItemsSource = versions;
-        var current = select ?? _config.GetConfig().LinuxSettings.ProtonVersion;
+        if (string.IsNullOrEmpty(_config.GetConfig().LinuxSettings.ProtonVersion) && versions.Count == 1)
+        {
+            _config.SetLinuxProtonVersion(versions[0]);
+        }
+
+        var current = _config.GetConfig().LinuxSettings.ProtonVersion;
         Proton.SelectedItem = versions.Contains(current) ? current : null;
         Proton.HasError = !_config.IsProtonVersionValid(current);
         _loading = false;

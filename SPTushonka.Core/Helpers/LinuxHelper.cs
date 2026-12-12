@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Extensions.Logging;
@@ -9,6 +10,14 @@ namespace SPTarkov.Core.Helpers;
 
 public class LinuxHelper(ILogger<LinuxHelper> logger, ConfigHelper configHelper)
 {
+    private const int PathMax = 4096;
+
+    // Puts GE-Proton10-4 after GE-Proton9-27
+    private static readonly StringComparer ProtonNameComparer = StringComparer.Create(
+        CultureInfo.InvariantCulture,
+        CompareOptions.NumericOrdering | CompareOptions.IgnoreCase
+    );
+
     /// <summary>
     /// Runs an executable or Wine tool (<c>winecfg</c>, <c>winetricks</c>, <c>regedit</c>, etc.) inside the configured Wine/Proton
     /// prefix via <c>umu-run</c>.
@@ -203,16 +212,29 @@ public class LinuxHelper(ILogger<LinuxHelper> logger, ConfigHelper configHelper)
         return tokens;
     }
 
+    /// <summary>
+    ///     Find the installed Proton builds
+    /// </summary>
+    /// <returns>Paths of the builds with the newest of each kind first</returns>
     public Task<List<string>> GetProtonVersions()
     {
         var protonSet = new HashSet<string>();
+        var searched = new HashSet<string>();
+
+        // The selected build may sit in a folder that is skipped below for being searched under another path
+        var selected = configHelper.GetConfig().LinuxSettings.ProtonVersion;
+        if (configHelper.IsProtonVersionValid(selected))
+        {
+            protonSet.Add(selected);
+        }
 
         var allPaths = new List<string>(Paths.ProtonPaths);
         allPaths.AddRange(configHelper.GetConfig().LinuxSettings.ProtonPaths);
 
         foreach (var rootPath in allPaths)
         {
-            if (!Directory.Exists(rootPath))
+            // Steam links ~/.steam/steam to ~/.local/share/Steam, which would list every build twice
+            if (!Directory.Exists(rootPath) || !searched.Add(ResolveLinks(rootPath)))
             {
                 continue;
             }
@@ -228,9 +250,21 @@ public class LinuxHelper(ILogger<LinuxHelper> logger, ConfigHelper configHelper)
             }
         }
 
-        return Task.FromResult(new List<string>(protonSet));
+        var versions = new List<string>(protonSet);
+        versions.Sort((left, right) => ProtonNameComparer.Compare(Path.GetFileName(right), Path.GetFileName(left)));
+        return Task.FromResult(versions);
+    }
+
+    private static string ResolveLinks(string path)
+    {
+        var resolved = new byte[PathMax];
+        return RealPath(path, resolved) == IntPtr.Zero ? path : Encoding.UTF8.GetString(resolved, 0, Array.IndexOf(resolved, (byte)0));
     }
 
     [DllImport("libc", EntryPoint = "setenv", SetLastError = true)]
     public static extern int SetEnvironmentVariableNative(string name, string value, int overwrite);
+
+    // realpath also resolves links in the middle of a path, which Directory.ResolveLinkTarget does not
+    [DllImport("libc", EntryPoint = "realpath", SetLastError = true)]
+    private static extern IntPtr RealPath(string path, byte[] resolved);
 }
