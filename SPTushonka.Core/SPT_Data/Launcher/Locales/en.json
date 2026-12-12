@@ -163,6 +163,7 @@
   "profile_page_task_2_fail": "Failed to Patch game",
   "profile_page_task_3": "Launching Game",
   "profile_page_task_3_fail": "Game Failed to start",
+  "profile_page_task_3_new_prefix": "Setting up the Wine prefix. The first start can take several minutes",
   "profile_page_game_closed": "Game has closed",
   "profile_no_character": "No character created yet",
   "profile_level": "Your Level",

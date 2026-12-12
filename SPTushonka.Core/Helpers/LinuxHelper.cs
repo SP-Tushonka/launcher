@@ -31,7 +31,10 @@ public class LinuxHelper(ILogger<LinuxHelper> logger, ConfigHelper configHelper)
     /// RunInPrefix("regedit");                              // open the regedit tool
     /// </code>
     /// </example>
-    public bool RunInPrefix(string cmd = "", List<string>? args = null)
+    /// <param name="cmd">Executable or Wine tool to run</param>
+    /// <param name="args">Arguments for the executable</param>
+    /// <returns>The umu-run process, which lives as long as the executable does, or null when it could not be started</returns>
+    public Process? RunInPrefix(string cmd = "", List<string>? args = null)
     {
         // This looks something like: "/home/{username}/Games/tarkov"
         var prefixPath = configHelper.GetConfig().LinuxSettings.PrefixPath;
@@ -48,7 +51,7 @@ public class LinuxHelper(ILogger<LinuxHelper> logger, ConfigHelper configHelper)
         if (string.IsNullOrEmpty(prefixPath) || string.IsNullOrEmpty(umuPath) || string.IsNullOrEmpty(protonPath))
         {
             logger.LogError("Prefix path and umu path and proton version are required");
-            return false;
+            return null;
         }
 
         // this looks something like: "/home/{username}/Games/SPT"
@@ -121,16 +124,15 @@ public class LinuxHelper(ILogger<LinuxHelper> logger, ConfigHelper configHelper)
 
         try
         {
-            Process.Start(process);
+            var umu = Process.Start(process);
             logger.LogInformation("Game process started on linux");
+            return umu;
         }
         catch (Exception ex)
         {
             logger.LogError("Starting game process failed: {Exception}", ex);
-            return false;
+            return null;
         }
-
-        return true;
     }
 
     /// <summary>

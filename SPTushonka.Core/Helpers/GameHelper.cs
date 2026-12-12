@@ -24,6 +24,19 @@ public class GameHelper
 
     public string? ErrorMessage;
 
+    private Process? _umu;
+
+    /// <summary>
+    ///     Whether the next start still has to set up the Wine prefix, which can take minutes
+    /// </summary>
+    public bool NeedsPrefixSetup
+    {
+        get
+        {
+            return OperatingSystem.IsLinux() && !File.Exists(Path.Join(_configHelper.GetConfig().LinuxSettings.PrefixPath, "system.reg"));
+        }
+    }
+
     private List<string> Patches
     {
         get { return Directory.GetDirectories(Paths.PatchPath).ToList(); }
@@ -235,8 +248,10 @@ public class GameHelper
 
         _logger.LogInformation("args: {Args}", string.Join(" ", argsList));
 
-        if (!_linuxHelper.RunInPrefix(clientExecutable, argsList))
+        _umu = _linuxHelper.RunInPrefix(clientExecutable, argsList);
+        if (_umu is null)
         {
+            ErrorMessage = _localeHelper.Get("game_helper_error_6");
             return false;
         }
 
@@ -458,10 +473,18 @@ public class GameHelper
                 }
             }
 
+            if (_umu is not null && _umu.HasExited)
+            {
+                _logger.LogError("umu-run exited with code {ExitCode} before the game started", _umu.ExitCode);
+                ErrorMessage = _localeHelper.Get("game_helper_error_6");
+                return false;
+            }
+
             await Task.Delay(1000, token);
         }
 
         _logger.LogWarning("Game process did not appear within {Timeout}", timeout);
+        ErrorMessage = _localeHelper.Get("game_helper_error_6");
         return false;
     }
 
