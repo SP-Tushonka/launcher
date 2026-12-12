@@ -11,10 +11,26 @@ public class Paths
 
     private static readonly string _userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string _applicationData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+    private static readonly string _localApplicationData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    private static readonly string _flatpakData = Path.Join(_userProfile, ".var", "app");
 
     public static readonly string[] ProtonPaths = {
+        // Steam
         Path.Join(_userProfile, ".steam", "steam", "compatibilitytools.d"),
-        Path.Join("/", "usr", "share", "steam", "compatibilitytools.d")
+        Path.Join("/", "usr", "share", "steam", "compatibilitytools.d"),
+        Path.Join(_localApplicationData, "Steam", "compatibilitytools.d"),
+        Path.Join(_flatpakData, "com.valvesoftware.Steam", "data", "Steam", "compatibilitytools.d"),
+        Path.Join(_userProfile, "snap", "steam", "common", ".steam", "root", "compatibilitytools.d"),
+        // umu
+        Path.Join(_localApplicationData, "umu", "compatibilitytools"),
+        // Lutris
+        Path.Join(_localApplicationData, "lutris", "runners", "wine"),
+        Path.Join(_localApplicationData, "lutris", "runners", "proton"),
+        Path.Join(_flatpakData, "net.lutris.Lutris", "data", "lutris", "runners", "wine"),
+        Path.Join(_flatpakData, "net.lutris.Lutris", "data", "lutris", "runners", "proton"),
+        // Heroic
+        Path.Join(_applicationData, "heroic", "tools", "proton"),
+        Path.Join(_flatpakData, "com.heroicgameslauncher.hgl", "config", "heroic", "tools", "proton")
     };
 
     public static readonly string PatchPath = Path.Join(_runtimeRoot, "SPT_Data", "Launcher", "Patches");

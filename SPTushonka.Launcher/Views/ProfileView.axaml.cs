@@ -16,6 +16,9 @@ namespace SPTarkov.Launcher.Views;
 public partial class ProfileView : UserControl
 {
     private static readonly TimeSpan GameStartTimeout = TimeSpan.FromMinutes(2);
+
+    // umu-run may download its runtime or set up the prefix before the game process exists
+    private static readonly TimeSpan LinuxStartTimeout = TimeSpan.FromMinutes(30);
     private static readonly IBrush StartIconColor = Brush.Parse("#0BBA83");
 
     private static readonly (string Key, string Label)[][] TopColumns =
@@ -229,9 +232,21 @@ public partial class ProfileView : UserControl
         }
 
         ToastHost.Show(_locale.Get("profile_page_task_3"));
+        var startText = _locale.Get(_game.NeedsPrefixSetup ? "profile_page_task_3_new_prefix" : "profile_page_task_3");
         if (!_game.LaunchGame())
         {
             return Fail("profile_page_task_3_fail");
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            ShowStartProgress(startText);
+            if (!await _game.WaitForGameRunning(LinuxStartTimeout, CancellationToken.None))
+            {
+                return Fail("profile_page_task_3_fail");
+            }
+
+            BundleCard.IsVisible = false;
         }
 
         var config = _config.GetConfig();
@@ -275,10 +290,19 @@ public partial class ProfileView : UserControl
     {
         BundleCard.IsVisible = true;
         BundleCount.Text = $"{_locale.Get("profile_page_task_4")}: {progress.Current} / {progress.Total}";
+        BundleBar.IsIndeterminate = false;
         BundleBar.Value = progress.Percentage;
         BundleDownload.IsVisible = progress.IsDownloading;
         BundleName.Text = progress.BundleName;
         BundleSpeed.Text = $"{progress.DownloadSpeed} | {progress.FileSizeInfo}";
+    }
+
+    private void ShowStartProgress(string text)
+    {
+        BundleCard.IsVisible = true;
+        BundleCount.Text = text;
+        BundleBar.IsIndeterminate = true;
+        BundleDownload.IsVisible = false;
     }
 
     private async Task RefreshProfileAsync()
