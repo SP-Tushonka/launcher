@@ -220,6 +220,7 @@ public partial class MainWindow : Window
             _state.SetSelectedProfile(null);
             ShowServerPage();
         };
+        profile.RemoveRequested += selected => _ = RemoveProfileAsync(selected);
         Show(profile, LauncherPage.Profile);
     }
 
@@ -410,7 +411,18 @@ public partial class MainWindow : Window
             _state.SetSelectedServer(server);
             _state.SetAllowServerPage(true);
             ToastHost.Show(_locale.Get("server_login_task_success"), ToastSeverity.Success);
-            ShowProfiles();
+
+            var username = _state.HideProfiles ? _config.GetLastUsername(server.ServerId) : "";
+            if (username != "")
+            {
+                dialog.Step = _locale.Get("profile_login_task_1");
+                if (!await SignInAsync(username, cancel.Token) && !cancel.IsCancellationRequested)
+                {
+                    ToastHost.Show(_locale.Get("profile_login_task_fail"), ToastSeverity.Error);
+                }
+            }
+
+            ShowServerPage();
         }
         catch (OperationCanceledException)
         {
@@ -458,13 +470,25 @@ public partial class MainWindow : Window
         var progress = new ProgressDialog { Step = _locale.Get("profile_login_task_1") };
         ShowDialog(progress);
         await Task.Delay(DialogFlashGuard);
-        var profile = await _session.LoginWithDetailsAsync(username);
+        var signedIn = await SignInAsync(username);
         CloseDialog();
 
-        if (profile is null)
+        if (!signedIn)
         {
             ToastHost.Show(_locale.Get("profile_login_task_fail"), ToastSeverity.Error);
             return;
+        }
+
+        ShowServerPage();
+    }
+
+    // Logs in by username and remembers it for the next visit to this server
+    private async Task<bool> SignInAsync(string username, CancellationToken token = default)
+    {
+        var profile = await _session.LoginWithDetailsAsync(username, token);
+        if (profile is null)
+        {
+            return false;
         }
 
         var server = _state.SelectedServer;
@@ -480,7 +504,7 @@ public partial class MainWindow : Window
         }
 
         ToastHost.Show($"{_locale.Get("profile_login_task_success")} {profile.Username}!", ToastSeverity.Success);
-        ShowServerPage();
+        return true;
     }
 
     private async Task CreateProfileAsync()
@@ -501,6 +525,14 @@ public partial class MainWindow : Window
             "profile_add_task_fail",
             "profile_add_task_default"
         );
+
+        // A server that hides its profiles has no list to pick the new one from
+        if (result == ProfileRequestResult.Success && _state.HideProfiles)
+        {
+            await LoginWithUsernameAsync(request.Username);
+            return;
+        }
+
         ShowProfiles();
     }
 
@@ -519,7 +551,33 @@ public partial class MainWindow : Window
             "profile_remove_task_fail",
             "profile_remove_task_default"
         );
-        ShowProfiles();
+
+        if (result == ProfileRequestResult.Success)
+        {
+            ForgetProfile(profile);
+        }
+
+        ShowServerPage();
+    }
+
+    // Left in place, the saved login would fail on the next visit
+    private void ForgetProfile(MiniProfile profile)
+    {
+        if (_state.SelectedProfile?.ProfileId == profile.ProfileId)
+        {
+            _state.SetSelectedProfile(null);
+        }
+
+        var server = _state.SelectedServer;
+        if (server is not null && _config.GetLastUsername(server.ServerId) == profile.Username)
+        {
+            _config.RemoveLastUsername(server.ServerId);
+        }
+
+        if (_config.GetConfig().PreferredProfile?.ProfileId == profile.ProfileId)
+        {
+            _config.ClearPreferredProfile();
+        }
     }
 
     private RemoveDialog ServerRemoval(Server server)

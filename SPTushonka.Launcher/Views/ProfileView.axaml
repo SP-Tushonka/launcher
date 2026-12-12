@@ -58,20 +58,31 @@
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Margin="16,12,16,8" Spacing="16">
-        <Panel Height="41">
-            <Button x:Name="LogoutButton" Classes="glass" HorizontalAlignment="Left" Padding="12,6,16,6" Click="OnLogout">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <c:MaterialIcon
-                        Data="{StaticResource IconArrowBack}"
-                        Foreground="#F64E62"
-                        Width="20"
-                        Height="20"
-                        VerticalAlignment="Center"
-                    />
-                    <TextBlock Classes="button" Text="{l:Locale profile_logout, Upper=True}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
+    <DockPanel>
+        <Panel DockPanel.Dock="Top" Height="41" Margin="16,12,16,0">
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
+                <Button x:Name="LogoutButton" Classes="glass" Padding="12,6,16,6" Click="OnLogout">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <c:MaterialIcon
+                            Data="{StaticResource IconArrowBack}"
+                            Foreground="#F64E62"
+                            Width="20"
+                            Height="20"
+                            VerticalAlignment="Center"
+                        />
+                        <TextBlock Classes="button" Text="{l:Locale profile_logout, Upper=True}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="DeleteButton"
+                    Classes="glass delete"
+                    Padding="10,6"
+                    ToolTip.Tip="{l:Locale profile_card_delete}"
+                    Click="OnDelete"
+                >
+                    <c:MaterialIcon Data="{StaticResource IconDelete}" Width="20" Height="20" />
+                </Button>
+            </StackPanel>
 
             <StackPanel
                 Orientation="Horizontal"
@@ -123,51 +134,8 @@
             </StackPanel>
         </Panel>
 
-        <Grid ColumnDefinitions="1*,2*" ColumnSpacing="16">
-            <v:ProfileCard x:Name="Card" />
-
-            <c:GlassBorder Grid.Column="1" Classes="card" Padding="0">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <RadioButton x:Name="OverallTab" Classes="tab" GroupName="stats" IsChecked="True" IsCheckedChanged="OnTabChanged">
-                            <TextBlock Classes="button" Text="{l:Locale profile_stats_overall, Upper=True}" />
-                        </RadioButton>
-                        <RadioButton x:Name="PmcTab" Classes="tab" GroupName="stats" IsCheckedChanged="OnTabChanged">
-                            <TextBlock Classes="button" Text="{l:Locale profile_stats_pmc, Upper=True}" />
-                        </RadioButton>
-                        <RadioButton x:Name="ScavTab" Classes="tab" GroupName="stats" IsCheckedChanged="OnTabChanged">
-                            <TextBlock Classes="button" Text="{l:Locale profile_stats_scav, Upper=True}" />
-                        </RadioButton>
-                    </StackPanel>
-
-                    <StackPanel Margin="32,8,32,8">
-                        <Grid x:Name="TopStats" Margin="24,0" ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto" />
-                        <Border Height="1" Margin="16,8,16,7" Background="{StaticResource Lines}" />
-                        <Grid x:Name="BottomStats" Margin="24,0" ColumnDefinitions="Auto,*,Auto,*,Auto" />
-                    </StackPanel>
-                </StackPanel>
-            </c:GlassBorder>
-        </Grid>
-
-        <c:GlassBorder Classes="card" Padding="8">
-            <StackPanel x:Name="Currencies" Orientation="Horizontal" Spacing="32" HorizontalAlignment="Center" />
-        </c:GlassBorder>
-
-        <c:GlassBorder Classes="card">
-            <StackPanel Spacing="8">
-                <Grid Margin="24,0" ColumnDefinitions="Auto,*,Auto,*,Auto">
-                    <TextBlock x:Name="CurrentLevel" Classes="body1" />
-                    <TextBlock x:Name="NeededExp" Grid.Column="2" Classes="body1" />
-                    <TextBlock x:Name="NextLevel" Grid.Column="4" Classes="body1" />
-                </Grid>
-                <Panel x:Name="ExpBar" Height="12">
-                    <Border CornerRadius="4" Background="#16ADADB1" />
-                    <Border x:Name="ExpFill" CornerRadius="4" Background="#ADADB1" HorizontalAlignment="Left" />
-                </Panel>
-            </StackPanel>
-        </c:GlassBorder>
-
-        <c:GlassBorder x:Name="BundleCard" Classes="card" Padding="12" IsVisible="False">
+        <!-- Outside the scroller, so a running download stays in view in the smallest window -->
+        <c:GlassBorder x:Name="BundleCard" DockPanel.Dock="Top" Classes="card" Margin="16,16,16,0" Padding="12" IsVisible="False">
             <StackPanel>
                 <TextBlock x:Name="BundleCount" FontSize="14" FontWeight="Medium" LineHeight="22" LetterSpacing="0.1" Margin="0,0,0,4" />
                 <ProgressBar x:Name="BundleBar" Classes="success" Margin="0,0,0,4" />
@@ -177,5 +145,59 @@
                 </StackPanel>
             </StackPanel>
         </c:GlassBorder>
-    </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Hidden">
+            <StackPanel Margin="16,16,16,8" Spacing="16">
+                <Grid ColumnDefinitions="1*,2*" ColumnSpacing="16">
+                    <v:ProfileCard x:Name="Card" />
+
+                    <c:GlassBorder Grid.Column="1" Classes="card" Padding="0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <RadioButton
+                                    x:Name="OverallTab"
+                                    Classes="tab"
+                                    GroupName="stats"
+                                    IsChecked="True"
+                                    IsCheckedChanged="OnTabChanged"
+                                >
+                                    <TextBlock Classes="button" Text="{l:Locale profile_stats_overall, Upper=True}" />
+                                </RadioButton>
+                                <RadioButton x:Name="PmcTab" Classes="tab" GroupName="stats" IsCheckedChanged="OnTabChanged">
+                                    <TextBlock Classes="button" Text="{l:Locale profile_stats_pmc, Upper=True}" />
+                                </RadioButton>
+                                <RadioButton x:Name="ScavTab" Classes="tab" GroupName="stats" IsCheckedChanged="OnTabChanged">
+                                    <TextBlock Classes="button" Text="{l:Locale profile_stats_scav, Upper=True}" />
+                                </RadioButton>
+                            </StackPanel>
+
+                            <StackPanel Margin="32,8,32,8">
+                                <Grid x:Name="TopStats" Margin="24,0" ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto" />
+                                <Border Height="1" Margin="16,8,16,7" Background="{StaticResource Lines}" />
+                                <Grid x:Name="BottomStats" Margin="24,0" ColumnDefinitions="Auto,*,Auto,*,Auto" />
+                            </StackPanel>
+                        </StackPanel>
+                    </c:GlassBorder>
+                </Grid>
+
+                <c:GlassBorder Classes="card" Padding="8">
+                    <StackPanel x:Name="Currencies" Orientation="Horizontal" Spacing="32" HorizontalAlignment="Center" />
+                </c:GlassBorder>
+
+                <c:GlassBorder Classes="card">
+                    <StackPanel Spacing="8">
+                        <Grid Margin="24,0" ColumnDefinitions="Auto,*,Auto,*,Auto">
+                            <TextBlock x:Name="CurrentLevel" Classes="body1" />
+                            <TextBlock x:Name="NeededExp" Grid.Column="2" Classes="body1" />
+                            <TextBlock x:Name="NextLevel" Grid.Column="4" Classes="body1" />
+                        </Grid>
+                        <Panel x:Name="ExpBar" Height="12">
+                            <Border CornerRadius="4" Background="#16ADADB1" />
+                            <Border x:Name="ExpFill" CornerRadius="4" Background="#ADADB1" HorizontalAlignment="Left" />
+                        </Panel>
+                    </StackPanel>
+                </c:GlassBorder>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>
