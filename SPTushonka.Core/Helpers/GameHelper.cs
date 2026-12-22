@@ -13,6 +13,8 @@ namespace SPTarkov.Core.Helpers;
 
 public class GameHelper
 {
+    private const string LoaderProductName = "Single Player Tushonka";
+
     private readonly ConfigHelper _configHelper;
     private readonly ILogger<GameHelper> _logger;
     private readonly StateHelper _stateHelper;
@@ -199,6 +201,11 @@ public class GameHelper
 
         _logger.LogInformation("Valid game path: {ClientExecutable}", clientExecutable);
 
+        if (!LoaderIsInstalled())
+        {
+            return false;
+        }
+
         bool success =
             OperatingSystem.IsWindows() ? LaunchGameWindows(clientExecutable)
             : OperatingSystem.IsLinux() ? LaunchGameLinux(clientExecutable)
@@ -209,6 +216,29 @@ public class GameHelper
             return false;
         }
 
+        return true;
+    }
+
+    // Without the loader the client reaches BSG's BattlEye check and quits over a service the player never installed
+    private bool LoaderIsInstalled()
+    {
+        var loader = Path.Join(_configHelper.GetGamePath(), "version.dll");
+        if (!File.Exists(loader))
+        {
+            _logger.LogError("Could not find {loader}", loader);
+            ErrorMessage = _localeHelper.Get("game_helper_error_12");
+            return false;
+        }
+
+        var product = FileVersionInfo.GetVersionInfo(loader).ProductName;
+        if (product != LoaderProductName)
+        {
+            _logger.LogError("{loader} belongs to {product} and is not the SPT loader", loader, product);
+            ErrorMessage = _localeHelper.Get("game_helper_error_13");
+            return false;
+        }
+
+        _logger.LogInformation("Loader found: {loader}", loader);
         return true;
     }
 
