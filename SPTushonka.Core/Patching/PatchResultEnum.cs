@@ -13,4 +13,5 @@ public enum PatchResultEnum
     InputLengthMismatch,
     InputChecksumMismatch,
     OutputChecksumMismatch,
+    AccessDenied,
 }
