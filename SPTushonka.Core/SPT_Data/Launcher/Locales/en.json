@@ -245,5 +245,6 @@
   "game_helper_error_11": "{0} does not belong to game version {1}. Copy it again from your Live game folder",
   "game_helper_error_12": "version.dll is missing from the game folder. Antivirus software deletes it, so add the folder as an exception and install SPT again",
   "game_helper_error_13": "The version.dll in the game folder is not the SPT loader. Install SPT again",
-  "game_helper_error_14": "{0} could not be written. Antivirus software usually causes this, so add the game folder as an exception and try again"
+  "game_helper_error_14": "{0} could not be written. Antivirus software usually causes this, so add the game folder as an exception and try again",
+  "game_helper_error_15": "Smart App Control is on and blocks SPT. Turn it off in Windows Security under App & browser control, then restart your PC"
 }
