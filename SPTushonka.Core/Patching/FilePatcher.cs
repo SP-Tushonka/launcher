@@ -17,18 +17,30 @@ public class FilePatcher(ILogger<FilePatcher> logger)
     {
         var backupFile = $"{targetfile}.spt-bak";
 
-        // A game update copied over the install leaves the previous build's backup next to the new original
-        var expectedSize = HDiffPatch.GetHDiffOldSize(patchfile);
-        if (File.Exists(backupFile) && new FileInfo(backupFile).Length != expectedSize && new FileInfo(targetfile).Length == expectedSize)
+        try
         {
-            logger.LogWarning("{backup} is from another game version, replacing it with the current {file}", backupFile, targetfile);
-            File.Copy(targetfile, backupFile, true);
-        }
+            // A game update copied over the install leaves the previous build's backup next to the new original
+            var expectedSize = HDiffPatch.GetHDiffOldSize(patchfile);
+            if (
+                File.Exists(backupFile)
+                && new FileInfo(backupFile).Length != expectedSize
+                && new FileInfo(targetfile).Length == expectedSize
+            )
+            {
+                logger.LogWarning("{backup} is from another game version, replacing it with the current {file}", backupFile, targetfile);
+                File.Copy(targetfile, backupFile, true);
+            }
 
-        // Backup the original file if a backup doesn't exist yet
-        if (!File.Exists(backupFile))
+            // Backup the original file if a backup doesn't exist yet
+            if (!File.Exists(backupFile))
+            {
+                File.Copy(targetfile, backupFile);
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
         {
-            File.Copy(targetfile, backupFile);
+            logger.LogError("could not back up {file}: {ex}", targetfile, ex);
+            return new PatchResultInfo(PatchResultEnum.AccessDenied, 1, 1) { File = targetfile };
         }
 
         var result = ApplyPatch(patchfile, backupFile, targetfile);
@@ -117,13 +129,7 @@ public class FilePatcher(ILogger<FilePatcher> logger)
             }
 
             // scan subdirectories without reparse points
-            subdirectories = basedir.EnumerateDirectories(
-                "*",
-                new EnumerationOptions
-                {
-                    RecurseSubdirectories = false
-                }
-            );
+            subdirectories = basedir.EnumerateDirectories("*", new EnumerationOptions { RecurseSubdirectories = false });
         }
         else
         {
@@ -176,12 +182,7 @@ public class FilePatcher(ILogger<FilePatcher> logger)
         var actualSize = new FileInfo(sourceFilePath).Length;
         if (actualSize != expectedSize)
         {
-            logger.LogError(
-                "{file} is {actual} bytes but the patch expects {expected}",
-                targetFilePath,
-                actualSize,
-                expectedSize
-            );
+            logger.LogError("{file} is {actual} bytes but the patch expects {expected}", targetFilePath, actualSize, expectedSize);
             return new PatchResultInfo(PatchResultEnum.InputLengthMismatch, 1, 1) { File = targetFilePath };
         }
 
@@ -199,10 +200,29 @@ public class FilePatcher(ILogger<FilePatcher> logger)
         catch (Exception ex)
         {
             logger.LogError("exception thrown: {ex}", ex);
-            File.Delete(tempFile);
+            var refused = ex is UnauthorizedAccessException or IOException;
+            DiscardTemporaryFile(tempFile);
+            if (refused)
+            {
+                return new PatchResultInfo(PatchResultEnum.AccessDenied, 1, 1) { File = targetFilePath };
+            }
+
             return new PatchResultInfo(PatchResultEnum.OutputChecksumMismatch, 1, 1);
         }
 
         return new PatchResultInfo(PatchResultEnum.Success, 1, 1);
+    }
+
+    private void DiscardTemporaryFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex)
+        {
+            // Leaving the file behind keeps the failure that got us here as the one reported
+            logger.LogWarning("could not remove {file}: {ex}", path, ex);
+        }
     }
 }

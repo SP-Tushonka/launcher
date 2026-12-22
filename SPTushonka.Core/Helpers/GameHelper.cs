@@ -118,6 +118,13 @@ public class GameHelper
                 }
             }
 
+            if (lastResult.Status == PatchResultEnum.AccessDenied && lastResult.File != null)
+            {
+                var file = Path.GetRelativePath(_configHelper.GetGamePath(), lastResult.File);
+                _logger.LogError("{file} could not be written", file);
+                ErrorMessage = string.Format(_localeHelper.Get("game_helper_error_14"), file);
+            }
+
             return false;
         }
 
