@@ -24,6 +24,8 @@
     <!-- Used the same as the installer does -->
     <PackageReference Include="SemanticVersioning" Version="3.0.0" />
     <PackageReference Include="System.IO.Hashing" Version="10.0.9" />
+    <!-- Reads the Code Integrity log on Windows, the only place that names a file Smart App Control refused -->
+    <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.9" />
   </ItemGroup>
 
   <ItemGroup>

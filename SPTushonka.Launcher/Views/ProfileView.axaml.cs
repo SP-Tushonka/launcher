@@ -273,7 +273,14 @@ public partial class ProfileView : UserControl
 
         if (!await _game.MonitorGame())
         {
-            ToastHost.Show(_locale.Get("profile_page_game_closed"), ToastSeverity.Info);
+            if (string.IsNullOrEmpty(_game.ErrorMessage))
+            {
+                ToastHost.Show(_locale.Get("profile_page_game_closed"), ToastSeverity.Info);
+            }
+            else
+            {
+                ToastHost.Show(_game.ErrorMessage, ToastSeverity.Error);
+            }
         }
 
         return false;

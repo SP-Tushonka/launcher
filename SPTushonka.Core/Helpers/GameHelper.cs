@@ -1,5 +1,7 @@
 ﻿using System.Diagnostics;
+using System.Diagnostics.Eventing.Reader;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using SPTarkov.Core.Configuration;
@@ -17,6 +19,9 @@ public class GameHelper
     private const string SmartAppControlKey = @"SYSTEM\CurrentControlSet\Control\CI\Policy";
     private const string SmartAppControlValue = "VerifiedAndReputablePolicyState";
     private const int SmartAppControlEnforced = 1;
+    private const string CodeIntegrityLog = "Microsoft-Windows-CodeIntegrity/Operational";
+    private const int CodeIntegrityBlockEvent = 3077;
+    private const int CodeIntegrityEventsToRead = 50;
 
     private readonly ConfigHelper _configHelper;
     private readonly ILogger<GameHelper> _logger;
@@ -30,6 +35,7 @@ public class GameHelper
     public string? ErrorMessage;
 
     private Process? _umu;
+    private DateTime _launchedAt;
 
     /// <summary>
     ///     Whether the next start still has to set up the Wine prefix, which can take minutes
@@ -188,6 +194,7 @@ public class GameHelper
 
     public bool LaunchGame()
     {
+        ErrorMessage = null;
         _logger.LogInformation("Launching game");
         _logger.LogInformation("account name: {acc}", _stateHelper.SelectedProfile?.Username);
         _logger.LogInformation("Server: {server}", _stateHelper.SelectedServer?.IpAddress);
@@ -208,6 +215,8 @@ public class GameHelper
         {
             return false;
         }
+
+        _launchedAt = DateTime.UtcNow;
 
         bool success =
             OperatingSystem.IsWindows() ? LaunchGameWindows(clientExecutable)
@@ -553,6 +562,7 @@ public class GameHelper
         if (process == null)
         {
             _logger.LogWarning("Game process was not running 12 seconds after launch");
+            ReportStartupFailure();
             return false;
         }
 
@@ -583,6 +593,91 @@ public class GameHelper
             _logger.LogInformation("Game exited with unknown code after {Uptime}", uptime);
         }
 
+        ReportStartupFailure();
         return false;
+    }
+
+    // A client that stops before it is playable leaves nothing on screen, so the logs have to say how far it got
+    private void ReportStartupFailure()
+    {
+        var gamePath = _configHelper.GetGamePath();
+
+        // BepInEx only writes once the loader, the metadata and the runtime are all up
+        if (WrittenSinceLaunch(Path.Join(gamePath, "BepInEx", "LogOutput.log")))
+        {
+            return;
+        }
+
+        // The loader writes its log before Unity reaches anything, so an older one means it never ran
+        if (!WrittenSinceLaunch(Path.Join(gamePath, "tushonka.log")))
+        {
+            _logger.LogError("The loader did not run, its log was not written");
+            ErrorMessage = _localeHelper.Get("game_helper_error_16");
+            return;
+        }
+
+        var blocked = BlockedByCodeIntegrity();
+        if (blocked != null)
+        {
+            _logger.LogError("Code Integrity blocked {file}", blocked);
+            ErrorMessage = string.Format(_localeHelper.Get("game_helper_error_17"), blocked);
+        }
+    }
+
+    private bool WrittenSinceLaunch(string path)
+    {
+        return File.Exists(path) && File.GetLastWriteTimeUtc(path) >= _launchedAt;
+    }
+
+    // Windows records the file it refused to load, which is the only place that name appears
+    private string? BlockedByCodeIntegrity()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
+        try
+        {
+            EventLogQuery query = new(CodeIntegrityLog, PathType.LogName, $"*[System[EventID={CodeIntegrityBlockEvent}]]")
+            {
+                ReverseDirection = true,
+            };
+
+            using EventLogReader reader = new(query);
+            for (var read = 0; read < CodeIntegrityEventsToRead; read++)
+            {
+                using var record = reader.ReadEvent();
+                if (record == null || record.TimeCreated < _launchedAt.ToLocalTime())
+                {
+                    return null;
+                }
+
+                var xml = record.ToXml();
+                var process = EventData(xml, "Process Name");
+                if (process == null || !process.EndsWith($"{GameProcessName}.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var file = EventData(xml, "File Name");
+                if (file != null)
+                {
+                    return Path.GetFileName(file);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Could not read {log}: {message}", CodeIntegrityLog, ex.Message);
+        }
+
+        return null;
+    }
+
+    private static string? EventData(string xml, string name)
+    {
+        var match = Regex.Match(xml, $"<Data Name='{name}'>([^<]*)</Data>");
+        return match.Success ? match.Groups[1].Value : null;
     }
 }
