@@ -13,6 +13,10 @@ namespace SPTarkov.Core.Helpers;
 
 public class GameHelper
 {
+    private const string SmartAppControlKey = @"SYSTEM\CurrentControlSet\Control\CI\Policy";
+    private const string SmartAppControlValue = "VerifiedAndReputablePolicyState";
+    private const int SmartAppControlEnforced = 1;
+
     private readonly ConfigHelper _configHelper;
     private readonly ILogger<GameHelper> _logger;
     private readonly StateHelper _stateHelper;
@@ -199,6 +203,11 @@ public class GameHelper
 
         _logger.LogInformation("Valid game path: {ClientExecutable}", clientExecutable);
 
+        if (SmartAppControlIsOn())
+        {
+            return false;
+        }
+
         bool success =
             OperatingSystem.IsWindows() ? LaunchGameWindows(clientExecutable)
             : OperatingSystem.IsLinux() ? LaunchGameLinux(clientExecutable)
@@ -209,6 +218,25 @@ public class GameHelper
             return false;
         }
 
+        return true;
+    }
+
+    // Smart App Control refuses unsigned files as they load, and the client dies without showing anything
+    private bool SmartAppControlIsOn()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        using var policy = Registry.LocalMachine.OpenSubKey(SmartAppControlKey);
+        if (policy?.GetValue(SmartAppControlValue) is not int state || state != SmartAppControlEnforced)
+        {
+            return false;
+        }
+
+        _logger.LogError("Smart App Control is on and will block the client");
+        ErrorMessage = _localeHelper.Get("game_helper_error_15");
         return true;
     }
 
