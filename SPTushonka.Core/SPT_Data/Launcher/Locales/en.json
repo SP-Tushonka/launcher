@@ -243,10 +243,11 @@
   "game_helper_error_9": "Bundle acquisition failed",
   "game_helper_error_10": "Game version {0} is installed but this SPT build needs {1}",
   "game_helper_error_11": "{0} does not belong to game version {1}. Copy it again from your Live game folder",
-  "game_helper_error_12": "version.dll is missing from the game folder. Antivirus software deletes it, so add the folder as an exception and install SPT again",
+  "game_helper_error_12": "version.dll is missing from the game folder. Antivirus software deletes it, so look for it in your antivirus quarantine, add the folder as an exception and install SPT again",
   "game_helper_error_13": "The version.dll in the game folder is not the SPT loader. Install SPT again",
   "game_helper_error_14": "{0} could not be written. Antivirus software usually causes this, so add the game folder as an exception and try again",
   "game_helper_error_15": "Smart App Control is on and blocks SPT. Turn it off in Windows Security under App & browser control, then restart your PC",
   "game_helper_error_16": "The game closed because SPT's loader never ran. Antivirus software or Smart App Control blocks version.dll, so add the game folder as an exception",
-  "game_helper_error_17": "Windows blocked {0} while the game started. Smart App Control does this to unsigned files, turn it off in Windows Security under App & browser control"
+  "game_helper_error_17": "Windows blocked {0} while the game started. Smart App Control does this to unsigned files, turn it off in Windows Security under App & browser control",
+  "game_helper_error_18": "Microsoft Defender removed {0} from the game folder as {1}. Add the folder as an exception in Windows Security, then install SPT again"
 }

@@ -22,6 +22,10 @@ public class GameHelper
     private const string CodeIntegrityLog = "Microsoft-Windows-CodeIntegrity/Operational";
     private const int CodeIntegrityBlockEvent = 3077;
     private const int CodeIntegrityEventsToRead = 50;
+    private const string DefenderLog = "Microsoft-Windows-Windows Defender/Operational";
+    private const int DefenderActionEvent = 1117;
+    private const int DefenderEventsToRead = 200;
+    private const string DefenderFilePrefix = "file:_";
 
     private readonly ConfigHelper _configHelper;
     private readonly ILogger<GameHelper> _logger;
@@ -238,7 +242,7 @@ public class GameHelper
         if (!File.Exists(loader))
         {
             _logger.LogError("Could not find {loader}", loader);
-            ErrorMessage = _localeHelper.Get("game_helper_error_12");
+            ErrorMessage = RemovedByDefender() ?? _localeHelper.Get("game_helper_error_12");
             return false;
         }
 
@@ -612,7 +616,7 @@ public class GameHelper
         if (!WrittenSinceLaunch(Path.Join(gamePath, "tushonka.log")))
         {
             _logger.LogError("The loader did not run, its log was not written");
-            ErrorMessage = _localeHelper.Get("game_helper_error_16");
+            ErrorMessage = RemovedByDefender() ?? _localeHelper.Get("game_helper_error_16");
             return;
         }
 
@@ -670,6 +674,65 @@ public class GameHelper
         catch (Exception ex)
         {
             _logger.LogWarning("Could not read {log}: {message}", CodeIntegrityLog, ex.Message);
+        }
+
+        return null;
+    }
+
+    // Defender names the file it took and what it called a threat, which beats asking the player to go looking
+    private string? RemovedByDefender()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
+        var gamePath = _configHelper.GetGamePath();
+
+        try
+        {
+            EventLogQuery query = new(DefenderLog, PathType.LogName, $"*[System[EventID={DefenderActionEvent}]]")
+            {
+                ReverseDirection = true,
+            };
+
+            using EventLogReader reader = new(query);
+            for (var read = 0; read < DefenderEventsToRead; read++)
+            {
+                using var record = reader.ReadEvent();
+                if (record == null)
+                {
+                    return null;
+                }
+
+                var xml = record.ToXml();
+                var action = EventData(xml, "Action Name");
+                if (action != "Quarantine" && action != "Remove")
+                {
+                    continue;
+                }
+
+                // A detection that is not about a file holds a command line or a registry key instead of a path
+                var path = EventData(xml, "Path");
+                if (path == null || !path.StartsWith(DefenderFilePrefix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                path = path[DefenderFilePrefix.Length..];
+                if (!path.StartsWith(gamePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var threat = EventData(xml, "Threat Name") ?? "a threat";
+                _logger.LogError("Defender took {file} as {threat}", path, threat);
+                return string.Format(_localeHelper.Get("game_helper_error_18"), Path.GetFileName(path), threat);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("Could not read {log}: {message}", DefenderLog, ex.Message);
         }
 
         return null;
