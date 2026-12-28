@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
-using System.Text.Json;
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
@@ -246,10 +246,11 @@ public class GameHelper
             return false;
         }
 
-        var product = FileVersionInfo.GetVersionInfo(loader).ProductName;
-        if (product != LoaderProductName)
+        var bytes = File.ReadAllBytes(loader);
+        var marker = Encoding.Unicode.GetBytes(LoaderProductName);
+        if (bytes.AsSpan().IndexOf(marker) < 0)
         {
-            _logger.LogError("{loader} belongs to {product} and is not the SPT loader", loader, product);
+            _logger.LogError("{loader} is not the SPT loader", loader);
             ErrorMessage = _localeHelper.Get("game_helper_error_13");
             return false;
         }
