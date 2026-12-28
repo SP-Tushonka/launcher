@@ -1,5 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
+using System.Reflection.PortableExecutable;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
@@ -246,7 +248,7 @@ public class GameHelper
             return false;
         }
 
-        var product = FileVersionInfo.GetVersionInfo(loader).ProductName;
+        var product = GetProductName(loader);
         if (product != LoaderProductName)
         {
             _logger.LogError("{loader} belongs to {product} and is not the SPT loader", loader, product);
@@ -256,6 +258,35 @@ public class GameHelper
 
         _logger.LogInformation("Loader found: {loader}", loader);
         return true;
+    }
+
+    private static string? GetProductName(string file)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return FileVersionInfo.GetVersionInfo(file).ProductName;
+        }
+
+        // FileVersionInfo only reads .NET files outside Windows
+        try
+        {
+            using PEReader reader = new(File.OpenRead(file));
+            var resources = reader.GetSectionData(".rsrc").GetContent().AsSpan();
+            var key = MemoryMarshal.AsBytes("ProductName\0".AsSpan());
+            var keyStart = resources.IndexOf(key);
+            if (keyStart < 0)
+            {
+                return null;
+            }
+
+            var value = MemoryMarshal.Cast<byte, char>(resources[(keyStart + key.Length)..]).TrimStart('\0');
+            var valueEnd = value.IndexOf('\0');
+            return valueEnd < 0 ? null : value[..valueEnd].ToString();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or BadImageFormatException)
+        {
+            return null;
+        }
     }
 
     // Smart App Control refuses unsigned files as they load, and the client dies without showing anything
