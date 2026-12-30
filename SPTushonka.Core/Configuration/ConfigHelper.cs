@@ -93,7 +93,7 @@ public class ConfigHelper
             }
             else
             {
-                return Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
+                return Directory.GetParent(Paths.RuntimeRoot)!.FullName;
             }
         }
     }

@@ -1,4 +1,6 @@
-﻿namespace SPTarkov.Core.Configuration;
+﻿using SPTarkov.Core.SPT;
+
+namespace SPTarkov.Core.Configuration;
 
 public record LauncherSettings
 {
@@ -13,8 +15,8 @@ public record LauncherSettings
 
     public bool EnableGamePath { get; set; } = false;
 
-    /// <summary>The SPT install directory: the parent of the launcher's working directory.</summary>
-    public string GamePath { get; set; } = Directory.GetParent(Directory.GetCurrentDirectory())!.FullName;
+    /// <summary>The SPT install directory: the parent of the launcher's runtime directory.</summary>
+    public string GamePath { get; set; } = Directory.GetParent(Paths.RuntimeRoot)!.FullName;
 
     public bool CloseToTray { get; set; }
 
