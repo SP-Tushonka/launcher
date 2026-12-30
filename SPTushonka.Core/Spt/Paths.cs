@@ -7,7 +7,7 @@ public class Paths
     public static readonly string SteamRegistryInstallKey = @"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam App 3932890";
 
     // The launcher runs from inside the SPT_Runtime folder, so the current working directory is the runtime root.
-    private static readonly string _runtimeRoot = Directory.GetCurrentDirectory();
+    private static readonly string _runtimeRoot = AppContext.BaseDirectory;
 
     private static readonly string _userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string _applicationData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
